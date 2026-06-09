@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard · Camisa São João Arrastão Lá Ele!</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;800&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:#f8f6f1; --bg2:#eeeae0; --bg3:#e4dfd3;
+      --text:#1c1b18; --text2:#5a5750; --text3:#9a9489;
+      --border:#d5d0c5; --border2:#c5bfb2;
+      --radius-sm:6px; --radius-md:10px; --radius-lg:14px;
+      --shadow:0 1px 4px rgba(0,0,0,0.08);
+    }
+    body { font-family:'Nunito',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; padding:1.5rem 1rem 3rem; }
+    .page { max-width:740px; margin:0 auto; }
+
+    .header { text-align:center; padding:1.5rem 1.25rem; background:linear-gradient(135deg,#b91c1c 0%,#dc2626 55%,#b45309 100%); border-radius:var(--radius-lg); color:white; margin-bottom:1.25rem; box-shadow:0 4px 16px rgba(185,28,28,0.25); }
+    .header h1 { font-family:'Baloo 2',cursive; font-size:clamp(18px,5vw,24px); font-weight:800; letter-spacing:-0.5px; }
+    .header p { font-size:13px; opacity:0.88; margin-top:3px; }
+    .sync-status { display:inline-flex; align-items:center; gap:5px; font-size:11px; margin-top:6px; opacity:0.9; }
+    .sync-dot { width:7px; height:7px; border-radius:50%; background:#86efac; flex-shrink:0; }
+    .sync-dot.syncing { background:#fde68a; animation:pulse 1s infinite; }
+    .sync-dot.error { background:#fca5a5; }
+    @keyframes pulse { 0%,100%{opacity:1}50%{opacity:0.4} }
+
+    .stats-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; margin-bottom:1rem; }
+    @media(max-width:520px){ .stats-grid{grid-template-columns:repeat(3,1fr)} .stat-receita{grid-column:span 3} }
+    .stat-card { background:white; border:0.5px solid var(--border); border-radius:var(--radius-md); padding:0.75rem 0.5rem; text-align:center; box-shadow:var(--shadow); }
+    .stat-card .label { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:0.6px; color:var(--text3); margin-bottom:4px; }
+    .stat-card .value { font-family:'Baloo 2',cursive; font-size:22px; font-weight:800; line-height:1; }
+    .stat-total .value{color:#b45309} .stat-pago .value,.stat-pendente .value,.stat-gratis .value{color:#444441} .stat-receita .value{color:#15803d;font-size:18px}
+
+    .sizes-bar { background:white; border:0.5px solid var(--border); border-radius:var(--radius-md); padding:0.75rem 1rem; margin-bottom:1rem; box-shadow:var(--shadow); }
+    .sizes-title { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:0.6px; color:var(--text3); margin-bottom:8px; }
+    .sizes-row { display:flex; gap:7px; flex-wrap:wrap; }
+    .size-chip { background:var(--bg); border:0.5px solid var(--border); border-radius:var(--radius-sm); padding:4px 10px; font-size:12px; font-weight:700; display:flex; align-items:center; gap:6px; }
+    .size-chip span { background:#b45309; color:white; border-radius:99px; min-width:18px; height:18px; font-size:11px; display:flex; align-items:center; justify-content:center; padding:0 4px; }
+
+    .controls { display:flex; gap:8px; margin-bottom:1rem; flex-wrap:wrap; align-items:center; }
+    .search-input { flex:1; min-width:160px; height:36px; border:0.5px solid var(--border2); border-radius:var(--radius-md); background:white; font-family:'Nunito',sans-serif; font-size:13px; padding:0 12px; color:var(--text); outline:none; box-shadow:var(--shadow); }
+    .search-input:focus{border-color:#b45309}
+    .filter-btns{display:flex;gap:4px;flex-wrap:wrap}
+    .filter-btn { height:36px; padding:0 13px; border-radius:var(--radius-md); border:0.5px solid var(--border); background:white; color:var(--text2); font-size:12px; font-family:'Nunito',sans-serif; cursor:pointer; font-weight:700; transition:all 0.15s; box-shadow:var(--shadow); }
+    .filter-btn:hover{background:var(--bg2)} .filter-btn.active{background:#444441;color:#f1efe8;border-color:#444441}
+    .btn-add { height:36px; padding:0 16px; border-radius:var(--radius-md); border:none; background:#b45309; color:white; font-size:13px; font-family:'Nunito',sans-serif; cursor:pointer; font-weight:700; display:flex; align-items:center; gap:6px; transition:all 0.15s; white-space:nowrap; box-shadow:0 2px 8px rgba(180,83,9,0.3); }
+    .btn-add:hover{background:#92400e}
+
+    .table-wrap { background:white; border:0.5px solid var(--border); border-radius:var(--radius-lg); overflow:hidden; box-shadow:var(--shadow); }
+    table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
+    th { background:var(--bg2); font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:0.6px; color:var(--text3); padding:9px 12px; text-align:left; border-bottom:0.5px solid var(--border); }
+    th:nth-child(1){width:33%} th:nth-child(2){width:13%;text-align:center} th:nth-child(3){width:26%;text-align:center} th:nth-child(4){width:20%;text-align:right} th:nth-child(5){width:8%;text-align:center}
+    td{padding:9px 12px;border-bottom:0.5px solid var(--border);vertical-align:middle}
+    td:nth-child(2){text-align:center} td:nth-child(3){text-align:center} td:nth-child(4){text-align:right} td:nth-child(5){text-align:center}
+    tr:last-child td{border-bottom:none} tr:hover td{background:var(--bg)}
+    .nome-cell{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .tamanho-pill{display:inline-block;background:var(--bg2);border:0.5px solid var(--border2);border-radius:var(--radius-sm);padding:2px 8px;font-size:12px;font-weight:700}
+    .status-select{font-family:'Nunito',sans-serif;font-size:12px;font-weight:700;padding:3px 22px 3px 8px;border-radius:99px;border:1.5px solid transparent;cursor:pointer;outline:none;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24'%3E%3Cpath fill='%23666' d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 5px center}
+    .s-pago{background-color:#e8e6df;color:#2c2c2a;border-color:#b4b2a9}
+    .s-pendente{background-color:#f1efe8;color:#5f5e5a;border-color:#d3d1c7}
+    .s-gratis{background-color:#d3d1c7;color:#2c2c2a;border-color:#888780}
+    .btn-del{background:none;border:none;cursor:pointer;color:var(--text3);padding:4px 6px;border-radius:6px;font-size:15px;line-height:1;transition:all 0.15s}
+    .btn-del:hover{color:#dc2626;background:#fee2e2}
+    .confirm-row td{background:#fff7ed!important}
+    .confirm-cell{display:flex;align-items:center;justify-content:flex-end;gap:6px}
+    .btn-confirm-del{background:#dc2626;color:white;border:none;border-radius:6px;font-size:11px;font-weight:700;padding:4px 9px;cursor:pointer;font-family:'Nunito',sans-serif}
+    .btn-confirm-del:hover{background:#b91c1c}
+    .btn-confirm-cancel{background:var(--bg2);color:var(--text2);border:0.5px solid var(--border);border-radius:6px;font-size:11px;font-weight:700;padding:4px 9px;cursor:pointer;font-family:'Nunito',sans-serif}
+    .empty-state{text-align:center;padding:2.5rem;color:var(--text3);font-size:13px}
+    .footer-info{text-align:center;font-size:11px;color:var(--text3);margin-top:0.75rem}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:none}}
+    .row-new td{animation:fadeIn 0.3s ease}
+
+    .loading-overlay{position:fixed;inset:0;background:var(--bg);z-index:500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem}
+    .loading-overlay.hidden{display:none}
+    .spinner{width:36px;height:36px;border:3px solid var(--border);border-top-color:#b45309;border-radius:50%;animation:spin 0.8s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .loading-overlay p{font-size:14px;color:var(--text2);font-weight:600}
+
+    .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:200;align-items:center;justify-content:center;padding:1rem}
+    .modal-overlay.open{display:flex}
+    .modal{background:white;border-radius:var(--radius-lg);border:0.5px solid var(--border);padding:1.5rem;width:340px;max-width:100%;box-shadow:0 8px 32px rgba(0,0,0,0.18)}
+    .modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.1rem}
+    .modal-header h3{font-family:'Baloo 2',cursive;font-size:18px;font-weight:800}
+    .modal-close{background:none;border:none;cursor:pointer;color:var(--text3);font-size:22px;padding:0;line-height:1}
+    .modal-close:hover{color:var(--text)}
+    .form-group{margin-bottom:1rem}
+    .form-group label{display:block;font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px}
+    .form-group input[type="text"]{width:100%;height:38px;border:0.5px solid var(--border2);border-radius:var(--radius-md);background:var(--bg);font-family:'Nunito',sans-serif;font-size:14px;padding:0 12px;color:var(--text);outline:none}
+    .form-group input[type="text"]:focus{border-color:#b45309;background:white}
+    .size-selector{display:flex;gap:6px;flex-wrap:wrap}
+    .size-btn{height:34px;min-width:42px;padding:0 10px;border-radius:var(--radius-md);border:0.5px solid var(--border2);background:white;color:var(--text2);font-size:13px;font-family:'Nunito',sans-serif;cursor:pointer;font-weight:700;transition:all 0.15s}
+    .size-btn:hover{background:var(--bg2)} .size-btn.selected{background:#444441;color:#f1efe8;border-color:#444441}
+    .status-selector{display:flex;gap:6px}
+    .status-btn{flex:1;height:34px;border-radius:99px;border:1.5px solid transparent;font-size:12px;font-family:'Nunito',sans-serif;cursor:pointer;font-weight:700;transition:all 0.15s}
+    .sb-pendente{background:#f1efe8;color:#5f5e5a;border-color:#d3d1c7}
+    .sb-pago{background:#e8e6df;color:#2c2c2a;border-color:#b4b2a9}
+    .sb-gratis{background:#d3d1c7;color:#2c2c2a;border-color:#888780}
+    .status-btn.selected{outline:2.5px solid #444441;outline-offset:2px}
+    .error-msg{font-size:11px;color:#dc2626;margin-top:5px;display:none}
+    .modal-footer{display:flex;gap:8px;margin-top:1.25rem}
+    .btn-cancel{flex:1;height:38px;border-radius:var(--radius-md);border:0.5px solid var(--border);background:var(--bg2);color:var(--text2);font-size:13px;font-family:'Nunito',sans-serif;cursor:pointer;font-weight:700}
+    .btn-cancel:hover{background:var(--bg3)}
+    .btn-save{flex:2;height:38px;border-radius:var(--radius-md);border:none;background:#b45309;color:white;font-size:13px;font-family:'Nunito',sans-serif;cursor:pointer;font-weight:700;box-shadow:0 2px 8px rgba(180,83,9,0.3)}
+    .btn-save:hover{background:#92400e} .btn-save:disabled{background:#ccc;box-shadow:none;cursor:not-allowed}
+
+    .toast{position:fixed;bottom:1.5rem;left:50%;transform:translateX(-50%) translateY(80px);background:#1c1b18;color:white;font-size:13px;font-weight:600;padding:10px 20px;border-radius:99px;z-index:300;transition:transform 0.3s ease;white-space:nowrap}
+    .toast.show{transform:translateX(-50%) translateY(0)}
+  </style>
+</head>
+<body>
+
+<div class="loading-overlay" id="loading-overlay">
+  <div class="spinner"></div>
+  <p>Carregando pedidos...</p>
+</div>
+
+<div class="page">
+  <div class="header">
+    <h1>🌽 Camisa São João · Arrastão Lá Ele!</h1>
+    <p>Painel de controle de pedidos • Conceição do Almeida BA</p>
+    <div class="sync-status">
+      <div class="sync-dot" id="sync-dot"></div>
+      <span id="sync-label">Conectando...</span>
+    </div>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card stat-total"><div class="label">Total</div><div class="value" id="cnt-total">0</div></div>
+    <div class="stat-card stat-pago"><div class="label">Pagos</div><div class="value" id="cnt-pago">0</div></div>
+    <div class="stat-card stat-pendente"><div class="label">Pendentes</div><div class="value" id="cnt-pendente">0</div></div>
+    <div class="stat-card stat-gratis"><div class="label">Grátis</div><div class="value" id="cnt-gratis">0</div></div>
+    <div class="stat-card stat-receita"><div class="label">Arrecadado</div><div class="value" id="cnt-receita">R$ 0</div></div>
+  </div>
+
+  <div class="sizes-bar">
+    <div class="sizes-title">Quantidade por tamanho</div>
+    <div class="sizes-row" id="sizes-row"></div>
+  </div>
+
+  <div class="controls">
+    <input class="search-input" type="text" id="search" placeholder="🔍 Buscar por nome..." oninput="render()" />
+    <div class="filter-btns">
+      <button class="filter-btn active" id="btn-todos"    onclick="setFilter('todos')">Todos</button>
+      <button class="filter-btn"        id="btn-pago"     onclick="setFilter('Pago')">Pagos</button>
+      <button class="filter-btn"        id="btn-pendente" onclick="setFilter('Pendente')">Pendentes</button>
+      <button class="filter-btn"        id="btn-gratis"   onclick="setFilter('Grátis')">Grátis</button>
+    </div>
+    <button class="btn-add" onclick="openModal()">+ Novo pedido</button>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Nome</th><th>Tamanho</th><th>Status</th><th>Contato</th><th></th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+  <div class="footer-info" id="footer-info"></div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Novo pedido</h3>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="form-group">
+      <label>Nome</label>
+      <input type="text" id="f-nome" placeholder="Nome completo" />
+      <div class="error-msg" id="err-nome">Informe o nome.</div>
+    </div>
+    <div class="form-group">
+      <label>Tamanho</label>
+      <div class="size-selector">
+        <button class="size-btn" onclick="selectSize('P')">P</button>
+        <button class="size-btn" onclick="selectSize('M')">M</button>
+        <button class="size-btn" onclick="selectSize('G')">G</button>
+        <button class="size-btn" onclick="selectSize('G1')">G1</button>
+        <button class="size-btn" onclick="selectSize('GG')">GG</button>
+        <button class="size-btn" onclick="selectSize('GGX')">GGX</button>
+      </div>
+      <div class="error-msg" id="err-tam">Selecione um tamanho.</div>
+    </div>
+    <div class="form-group">
+      <label>Status</label>
+      <div class="status-selector">
+        <button class="status-btn sb-pendente selected" id="sb-Pendente" onclick="selectStatus('Pendente')">⏳ Pendente</button>
+        <button class="status-btn sb-pago"              id="sb-Pago"     onclick="selectStatus('Pago')">✅ Pago</button>
+        <button class="status-btn sb-gratis"            id="sb-Gratis"   onclick="selectStatus('Grátis')">🎁 Grátis</button>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Contato (WhatsApp)</label>
+      <input type="text" id="f-contato" placeholder="75 9 9999-9999" />
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
+      <button class="btn-save" id="btn-save" onclick="saveNew()">Adicionar pedido</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxTVL_Ai7c0CRn7VxLQ2yv4XrRCVjrvj2o5pNDvBz-YGHKmc4jBP5GYk7qeVJNTENJZcg/exec';
+  const PRECO = 20;
+  const POLL_INTERVAL = 15000;
+
+  let data          = [];
+  let selectedSize   = '';
+  let selectedStatus = 'Pendente';
+  let currentFilter  = 'todos';
+  let newRowIdx      = -1;
+  let pendingDelIdx  = -1;
+  let isSaving       = false;
+
+  // ——— JSONP fetch (contorna CORS do Apps Script) ———
+  function jsonpFetch(url) {
+    return new Promise((resolve, reject) => {
+      const cbName = 'cb_' + Date.now();
+      const script = document.createElement('script');
+      const timer  = setTimeout(() => {
+        cleanup();
+        reject(new Error('timeout'));
+      }, 10000);
+
+      function cleanup() {
+        clearTimeout(timer);
+        delete window[cbName];
+        if (script.parentNode) script.parentNode.removeChild(script);
+      }
+
+      window[cbName] = function(data) {
+        cleanup();
+        resolve(data);
+      };
+
+      script.src = url + (url.includes('?') ? '&' : '?') + 'callback=' + cbName + '&t=' + Date.now();
+      script.onerror = () => { cleanup(); reject(new Error('script error')); };
+      document.head.appendChild(script);
+    });
+  }
+
+  // ——— POST via form (contorna CORS para POST) ———
+  function postData(payload) {
+    return new Promise((resolve) => {
+      const iframe = document.createElement('iframe');
+      iframe.style.display = 'none';
+      iframe.name = 'post_frame_' + Date.now();
+      document.body.appendChild(iframe);
+
+      const form = document.createElement('form');
+      form.method  = 'POST';
+      form.action  = SCRIPT_URL;
+      form.target  = iframe.name;
+      form.style.display = 'none';
+
+      const input = document.createElement('input');
+      input.type  = 'hidden';
+      input.name  = 'payload';
+      input.value = JSON.stringify(payload);
+      form.appendChild(input);
+      document.body.appendChild(form);
+
+      iframe.onload = () => {
+        setTimeout(() => {
+          if (form.parentNode) form.parentNode.removeChild(form);
+          if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+        }, 1000);
+        resolve({ok: true});
+      };
+
+      form.submit();
+    });
+  }
+
+  // ——— SYNC STATUS ———
+  function setSyncStatus(state) {
+    const dot   = document.getElementById('sync-dot');
+    const label = document.getElementById('sync-label');
+    dot.className = 'sync-dot';
+    if (state === 'ok')      { label.textContent = 'Sincronizado ✓'; }
+    if (state === 'syncing') { dot.classList.add('syncing'); label.textContent = 'Salvando...'; }
+    if (state === 'loading') { dot.classList.add('syncing'); label.textContent = 'Carregando...'; }
+    if (state === 'error')   { dot.classList.add('error');   label.textContent = 'Erro de conexão'; }
+  }
+
+  // ——— FETCH DATA via JSONP ———
+  async function fetchData(silent = false) {
+    if (!silent) setSyncStatus('loading');
+    try {
+      const json = await jsonpFetch(SCRIPT_URL);
+      if (Array.isArray(json)) {
+        data = json.map(r => ({
+          nome:    String(r.nome    || ''),
+          tamanho: String(r.tamanho || '—'),
+          status:  String(r.status  || 'Pendente'),
+          contato: String(r.contato || ''),
+        }));
+      }
+      setSyncStatus('ok');
+      document.getElementById('loading-overlay').classList.add('hidden');
+      render();
+    } catch(e) {
+      setSyncStatus('error');
+      document.getElementById('loading-overlay').classList.add('hidden');
+      if (!silent) showToast('Erro ao carregar dados ⚠️');
+    }
+  }
+
+  // ——— SAVE via POST form ———
+  async function saveAll() {
+    setSyncStatus('syncing');
+    try {
+      await postData({ action: 'save_all', data });
+      setSyncStatus('ok');
+    } catch(e) {
+      setSyncStatus('error');
+      showToast('Erro ao salvar ⚠️');
+    }
+  }
+
+  // ——— POLLING ———
+  setInterval(() => { if (!isSaving) fetchData(true); }, POLL_INTERVAL);
+
+  // ——— MODAL ———
+  function openModal() {
+    selectedSize   = '';
+    selectedStatus = 'Pendente';
+    document.getElementById('f-nome').value    = '';
+    document.getElementById('f-contato').value = '';
+    document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('selected'));
+    document.querySelectorAll('.status-btn').forEach(b => b.classList.remove('selected'));
+    document.getElementById('sb-Pendente').classList.add('selected');
+    document.getElementById('err-nome').style.display = 'none';
+    document.getElementById('err-tam').style.display  = 'none';
+    document.getElementById('btn-save').disabled = false;
+    document.getElementById('btn-save').textContent = 'Adicionar pedido';
+    document.getElementById('modal-overlay').classList.add('open');
+    setTimeout(() => document.getElementById('f-nome').focus(), 60);
+  }
+
+  function closeModal() { document.getElementById('modal-overlay').classList.remove('open'); }
+  document.getElementById('modal-overlay').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+  function selectSize(s) {
+    selectedSize = s;
+    document.querySelectorAll('.size-btn').forEach(b => b.classList.toggle('selected', b.textContent.trim() === s));
+    document.getElementById('err-tam').style.display = 'none';
+  }
+
+  function selectStatus(s) {
+    selectedStatus = s;
+    document.querySelectorAll('.status-btn').forEach(b => b.classList.remove('selected'));
+    ({Pendente:'sb-Pendente', Pago:'sb-Pago', 'Grátis':'sb-Gratis'})[s];
+    document.getElementById({Pendente:'sb-Pendente', Pago:'sb-Pago', 'Grátis':'sb-Gratis'}[s]).classList.add('selected');
+  }
+
+  async function saveNew() {
+    const nome = document.getElementById('f-nome').value.trim();
+    let valid = true;
+    if (!nome)         { document.getElementById('err-nome').style.display = 'block'; valid = false; } else { document.getElementById('err-nome').style.display = 'none'; }
+    if (!selectedSize) { document.getElementById('err-tam').style.display  = 'block'; valid = false; } else { document.getElementById('err-tam').style.display  = 'none'; }
+    if (!valid) return;
+
+    const contato = document.getElementById('f-contato').value.trim();
+    isSaving = true;
+    document.getElementById('btn-save').disabled    = true;
+    document.getElementById('btn-save').textContent = 'Salvando...';
+
+    data.unshift({ nome, tamanho: selectedSize, status: selectedStatus, contato });
+    newRowIdx = 0;
+    closeModal();
+    setFilter('todos');
+    document.getElementById('search').value = '';
+    render();
+
+    await saveAll();
+    isSaving = false;
+    showToast('Pedido adicionado ✓');
+  }
+
+  async function changeStatus(idx, val) {
+    data[idx].status = val;
+    pendingDelIdx = -1;
+    render();
+    await saveAll();
+  }
+
+  function askDelete(idx)    { pendingDelIdx = idx; render(); }
+  function cancelDelete()    { pendingDelIdx = -1;  render(); }
+
+  async function confirmDelete(idx) {
+    const nome = data[idx].nome;
+    data.splice(idx, 1);
+    pendingDelIdx = -1;
+    render();
+    await saveAll();
+    showToast(`"${nome}" removido`);
+  }
+
+  function setFilter(f) {
+    currentFilter = f;
+    ['todos','pago','pendente','gratis'].forEach(id => document.getElementById('btn-'+id).classList.remove('active'));
+    document.getElementById({todos:'btn-todos',Pago:'btn-pago',Pendente:'btn-pendente','Grátis':'btn-gratis'}[f]).classList.add('active');
+    render();
+  }
+
+  function statusClass(s) {
+    return s==='Pago'?'s-pago': s==='Pendente'?'s-pendente': s==='Grátis'?'s-gratis':'';
+  }
+
+  let toastTimer;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+  }
+
+  function render() {
+    const search   = document.getElementById('search').value.toLowerCase();
+    const filtered = data.map((r,i) => ({...r,_idx:i})).filter(r =>
+      r.nome.toLowerCase().includes(search) && (currentFilter==='todos' || r.status===currentFilter)
+    );
+
+    const pagos     = data.filter(r => r.status==='Pago').length;
+    const pendentes = data.filter(r => r.status==='Pendente').length;
+    const gratis    = data.filter(r => r.status==='Grátis').length;
+
+    document.getElementById('cnt-total').textContent    = data.length;
+    document.getElementById('cnt-pago').textContent     = pagos;
+    document.getElementById('cnt-pendente').textContent = pendentes;
+    document.getElementById('cnt-gratis').textContent   = gratis;
+    document.getElementById('cnt-receita').textContent  = 'R$ '+(pagos*PRECO).toLocaleString('pt-BR');
+
+    const sizeMap = {};
+    data.forEach(r => { const t=r.tamanho||'—'; sizeMap[t]=(sizeMap[t]||0)+1; });
+    document.getElementById('sizes-row').innerHTML = ['P','M','G','G1','GG','GGX','—']
+      .filter(s => sizeMap[s])
+      .map(s => `<div class="size-chip">${s} <span>${sizeMap[s]}</span></div>`).join('');
+
+    const tbody = document.getElementById('tbody');
+    if (!filtered.length) {
+      tbody.innerHTML = `<tr><td colspan="5" class="empty-state">Nenhum resultado encontrado</td></tr>`;
+    } else {
+      tbody.innerHTML = filtered.map(r => {
+        const isNew = r._idx===newRowIdx;
+        const isDel = r._idx===pendingDelIdx;
+        const tam   = r.tamanho && r.tamanho!=='—'
+          ? `<span class="tamanho-pill">${r.tamanho}</span>`
+          : `<span style="color:#9a9489;font-size:12px">—</span>`;
+
+        if (isDel) return `<tr class="confirm-row">
+          <td class="nome-cell" title="${r.nome}">${r.nome}</td>
+          <td colspan="2" style="font-size:12px;color:#b45309;font-weight:700;">Remover este pedido?</td>
+          <td colspan="2"><div class="confirm-cell">
+            <button class="btn-confirm-cancel" onclick="cancelDelete()">Não</button>
+            <button class="btn-confirm-del" onclick="confirmDelete(${r._idx})">Sim, remover</button>
+          </div></td></tr>`;
+
+        return `<tr class="${isNew?'row-new':''}">
+          <td class="nome-cell" title="${r.nome}">${r.nome}</td>
+          <td>${tam}</td>
+          <td><select class="status-select ${statusClass(r.status)}"
+            onchange="changeStatus(${r._idx},this.value);this.className='status-select '+statusClass(this.value);">
+            <option value="Pendente" ${r.status==='Pendente'?'selected':''}>⏳ Pendente</option>
+            <option value="Pago"     ${r.status==='Pago'    ?'selected':''}>✅ Pago</option>
+            <option value="Grátis"   ${r.status==='Grátis'  ?'selected':''}>🎁 Grátis</option>
+          </select></td>
+          <td style="font-size:12px;color:#5a5750;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${r.contato||'—'}</td>
+          <td><button class="btn-del" onclick="askDelete(${r._idx})" title="Remover">🗑</button></td>
+        </tr>`;
+      }).join('');
+    }
+    newRowIdx = -1;
+    document.getElementById('footer-info').textContent =
+      `Mostrando ${filtered.length} de ${data.length} pedidos • R$ ${PRECO},00 por camisa • atualiza a cada 15s`;
+  }
+
+  // ——— INIT ———
+  fetchData();
+</script>
+</body>
+</html>
